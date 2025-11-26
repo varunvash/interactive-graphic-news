@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Interactive Card Slideshow – Page Flip + Layout 6</title>
+
+  <!-- Montserrat -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin:0; padding:0; }
+
+    body {
+      font-family: "Montserrat", sans-serif;
+      background:#f0f0f0;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+    }
+
+    /* ---------- SLIDESHOW SHELL + PAGE-FLIP ANIMATION ---------- */
+    .slideshow {
+      position:relative;
+      width:635px;
+      height:900px;
+    }
+
+    .slides-wrapper {
+      width:100%;
+      height:100%;
+      position:relative;
+      overflow:hidden;
+      perspective:1500px;             /* 3D depth for flip */
+    }
+
+    .slide {
+      position:absolute;
+      inset:0;
+      opacity:0;
+      pointer-events:none;
+      transform:rotateY(90deg);       /* start folded */
+      transform-origin:right center;
+      transition:
+        transform 0.6s ease,
+        opacity 0.6s ease;
+      backface-visibility:hidden;
+    }
+
+    .slide.active {
+      opacity:1;
+      pointer-events:auto;
+      transform:rotateY(0deg);
+    }
+
+    /* ---------- NAV BUTTONS ---------- */
+    .nav-btn {
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      width:32px;
+      height:32px;
+      border-radius:50%;
+      border:none;
+      cursor:pointer;
+      background:#111;
+      color:#fff;
+      font-size:18px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      opacity:0.9;
+      z-index:20;
+      box-shadow:0 2px 6px rgba(0,0,0,0.3);
+    }
+    .nav-btn:hover { opacity:1; }
+    .nav-prev { left:-46px; }
+    .nav-next { right:-46px; }
+
+    /* ---------- CARD BASE STYLES (ALL LAYOUTS) ---------- */
+
+    .graphic-container {
+      width:635px;
+      height:900px;
+      background:#ffffff;
+      padding:16px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.15);
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+
+    .headline-box,
+    .body-box,
+    .image-box,
+    .chart-box {
+      background:#ffffff;
+      border-radius:4px;
+      padding:0;
+    }
+
+    .headline-box {
+      flex:0 0 90px;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      font-weight:700;
+      font-size:34px;
+    }
+
+    /* ---------- MIDDLE AREA FOR LAYOUTS 1–5 ---------- */
+    .middle-row {
+      flex:0 0 420px;
+      display:grid;
+      gap:16px;
+      height:420px;
+    }
+
+    /* layout1 – body left, image + single impact on right */
+    .middle-row.layout1 {
+      grid-template-columns:2fr 1fr;
+      grid-template-rows:1fr 1fr;
+      grid-template-areas:
+        "body image"
+        "body impactCol";
+    }
+
+    /* layout2 – image above body, 3 impact boxes on right */
+    .middle-row.layout2 {
+      grid-template-columns:2fr 1fr;
+      grid-template-rows:40% 60%;
+      grid-template-areas:
+        "image impactCol"
+        "body  impactCol";
+    }
+
+    /* chartless layouts 3–5, taller middle area */
+    .middle-row.layout3,
+    .middle-row.layout4,
+    .middle-row.layout5 {
+      flex:0 0 762px;     /* 900 - (16+16 padding) - 90 headline - 16 gap */
+      height:762px;
+    }
+
+    /* layout3 – image full width on top, 70/30 split below */
+    .middle-row.layout3 {
+      grid-template-columns:7fr 3fr;
+      grid-template-rows:45% 55%;
+      grid-template-areas:
+        "image image"
+        "body  impactCol";
+    }
+
+    /* layout4 – tall version of layout1 */
+    .middle-row.layout4 {
+      grid-template-columns:2fr 1fr;
+      grid-template-rows:1fr 1fr;
+      grid-template-areas:
+        "body image"
+        "body impactCol";
+    }
+
+    /* layout5 – tall version of layout2 */
+    .middle-row.layout5 {
+      grid-template-columns:2fr 1fr;
+      grid-template-rows:40% 60%;
+      grid-template-areas:
+        "image impactCol"
+        "body  impactCol";
+    }
+
+    #bodyBox   { grid-area:body; }
+    #imageBox  { grid-area:image; }
+    #impactCol { grid-area:impactCol; }
+
+    .body-box {
+      overflow-y:auto;
+      font-size:21px;
+      border-right:1px solid #ddd;
+    }
+
+    .body-box ul {
+      margin:8px 10px 8px 26px;
+    }
+    .body-box ul li::marker { color:red; }
+
+    .image-box {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      background:#f3f3f3;
+    }
+
+    .image-box img {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    #impactCol {
+      display:flex;
+      flex-direction:column;
+    }
+
+    .impact-box {
+      font-size:21px;
+      font-weight:400;
+      display:block;
+      line-height:1.25;
+      text-align:left;
+      flex:1;
+    }
+
+    .impact-separator {
+      height:1px;
+      background:#ddd;
+      margin:4px 0;
+    }
+
+    /* layout1: show only first impact */
+    .middle-row.layout1 #impactBox2,
+    .middle-row.layout1 #impactBox3,
+    .middle-row.layout1 #impactSep1,
+    .middle-row.layout1 #impactSep2 {
+      display:none;
+    }
+
+    .chart-separator {
+      height:1px;
+      width:100%;
+      background:#ddd;
+    }
+
+    .chart-box {
+      flex:1;
+      overflow:hidden;
+    }
+
+    .chart-box iframe {
+      width:100%;
+      height:100%;
+      border:none;
+    }
+
+    .placeholder-text {
+      opacity:0.5;
+      font-size:14px;
+      padding:12px;
+      display:inline-block;
+    }
+
+    mark {
+      background:#ffe95c;
+      padding:0 2px;
+    }
+
+    /* ---------- LAYOUT 6: CRIME PANELS (NO CHART AREA) ---------- */
+
+    .crime-layout {
+      flex:1;                           /* fills all space below headline */
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+
+    .crime-top-row,
+    .crime-bottom-row {
+      display:flex;
+      gap:16px;
+      width:100%;
+    }
+
+    .crime-top-row { flex:1.2; }
+    .crime-bottom-row { flex:1; }
+
+    .crime-left-large {
+      flex:1.1;
+      display:flex;
+    }
+
+    .crime-right-col {
+      flex:0.9;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+
+    .crime-card {
+      flex:1;
+      border:1px solid #ccc;            /* outer stroke only */
+      padding:8px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      background:#ffffff;
+    }
+
+    .crime-image-area {
+      background:#f3f3f3;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex:2;
+      font-size:16px;
+      font-weight:700;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .crime-image-area img {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    .crime-image-placeholder { opacity:0.5; }
+
+    .crime-text-area {
+      background:#f3f3f3;
+      flex:0.9;
+      font-size:14px;
+      font-weight:500;
+      padding:6px 8px;
+      text-align:left;
+      display:block;
+      white-space:normal;
+      word-break:normal;
+      column-count:1;
+      column-gap:0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="slideshow">
+  <!-- Nav buttons -->
+  <button class="nav-btn nav-prev">&#10094;</button>
+  <button class="nav-btn nav-next">&#10095;</button>
+
+  <div class="slides-wrapper">
+
+    <!-- ========== SLIDE 1 (sample layout 1 card) ========== -->
+    <div class="slide active">
+	  <div class="graphic-container">
+
+	        <div class="headline-box" id="headlineBox">Volcanic ash plume from Ethiopia may disrupt flights in India today</div>
+
+	        <div class="middle-row layout3" id="middleRow" style="display: grid;">
+	          <div class="body-box" id="bodyBox"><ul><li><b>Hayli Gubbi volcano in Ethiopia’s Afar region sent thick plumes</b> of smoke up to 14km into the sky</li><li>Ash clouds from volcano drift through upper atmosphere, <b>move across Yemen, Oman, Pakistan, and into India</b></li><li>DGCA issues advisory, asks airlines to suspend or delay operations in impacted airports if conditions deteriorate</li><li>Flight disruptions begin. <b>IndiGo flight from Kannur to Abu Dhabi diverted to Ahmedabad</b></li></ul></div>
+
+	          <div class="image-box" id="imageBox">
+          
+	            <img id="imageBoxImg" style="display: block;" alt="" src="https://i.postimg.cc/Xqt8Fyhj/volcano-copy.jpg">
+	          </div>
+
+	          <div id="impactCol">
+	            <div class="impact-box" id="impactBox1">Ethiopia’s Hayli Gubbi
+	  volcano erupted on 22nd Nov.
+	  <mark>It was the first eruption in <br> <span style="font-size: 38px;">12,000</span> YEARS</mark></div>
+	            <div class="impact-separator" id="impactSep1"></div>
+	            <div class="impact-box" id="impactBox2">The dense cloud of ash is
+	  likely to sweep across Rajasthan, Delhi-NCR and Punjab</div>
+	           
+	           
+	          </div>
+	        </div>
+
+	        <!-- CRIME LAYOUT -->
+	       </div>
+    </div>
+
+    <!-- ========== SLIDE 2 (sample layout 2 card) ========== -->
+    <div class="slide">
+      <div class="graphic-container">
+
+        <div class="headline-box" id="headlineBox">NCB &amp; Delhi Police Raid Drug Cartel, Seize Rs 262-Crore Meth</div>
+
+        <!-- MIDDLE AREA (three layouts via classes) -->
+        <div class="middle-row layout3" id="middleRow">
+
+          <div class="body-box" id="bodyBox"><ul><li>The exercise, <b>Operation Crystal Fortress</b>, was an intelligence-driven effort to dismantle a transnational drug cartel</li><li><mark>Investigators believe the cartel is linked to a foreign-based kingpin</mark> wanted in last year’s seizure of 83 kg cocaine</li><li>Breakthrough followed months of surveillance and technical intercepts that exposed a well-oiled cartel using multiple couriers, safe houses and layered handlers, with Delhi as a key hub</li></ul></div>
+
+          <div class="image-box" id="imageBox">
+          
+            <img id="imageBoxImg" style="display: block;" alt="" src="https://i.postimg.cc/sgLh2Rkg/meth-lab.jpg">
+          </div>
+
+          <div id="impactCol">
+            <div class="impact-box" id="impactBox1"><span style="font-size: 58px;">329</span> kg of methamphetamine was seized by NCB and Delhi Police in Chhatarpur's house</div>
+            <div class="impact-separator" id="impactSep1"></div>
+            <div class="impact-box" id="impactBox2">The suspects, <b>Shane Waris (25)</b> and <b>Kinimi</b> have been arrested from Noida (Sector 52), and Delhi (Chhatarpur) respectively</div>
+            <div class="impact-separator" id="impactSep2"></div>
+            <div class="impact-box" id="impactBox3">
+              <span class="placeholder-text">Impact 3</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========== SLIDE 3 (LAYOUT 6 – 5-PANEL CRIME CARD, NO CHART) ========== -->
+    <div class="slide">
+      <div class="graphic-container">
+
+        <div class="headline-box">
+          Happily never after: How Sonam executed murder plot
+        </div>
+
+        <!-- Crime layout fills all remaining height -->
+        <div class="crime-layout">
+          <div class="crime-top-row">
+            <div class="crime-left-large">
+              <div class="crime-card">
+                <div class="crime-image-area">
+                  <!-- MAIN big image -->
+                  <img src="https://i.postimg.cc/1zyVGq2J/1.jpg" alt="">
+                </div>
+                <div class="crime-text-area">
+                  <b><span style="font-size:28px; color:red;">1</span></b>
+                  <span style="font-size:17px;">
+                    Sonam had allegedly made it clear to her family that she did not want to marry Raja. She warned her mother.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="crime-right-col">
+              <div class="crime-card">
+                <div class="crime-image-area">
+                  <img src="https://i.ibb.co/1YmDsfys/2.jpg" alt="">
+                </div>
+                <div class="crime-text-area">
+                  <b><span style="font-size:28px; color:red;">2</span></b>
+                  <span style="font-size:17px;">
+                    Sonam was reportedly having an affair with Raj.
+                  </span>
+                </div>
+              </div>
+
+              <div class="crime-card">
+                <div class="crime-image-area">
+                  <img src="https://i.ibb.co/YBk5GQ31/3.jpg" alt="">
+                </div>
+                <div class="crime-text-area">
+                  <b><span style="font-size:28px; color:red;">3</span></b>
+                  <span style="font-size:17px;">
+                    Sonam bought a one-way ticket and deliberately travelled with Raja.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="crime-bottom-row">
+            <div class="crime-card">
+              <div class="crime-image-area">
+                <img src="https://i.ibb.co/KphZWDkK/4.jpg" alt="">
+              </div>
+              <div class="crime-text-area">
+                <b><span style="font-size:28px; color:red;">4</span></b>
+                <span style="font-size:17px;">
+                  They tried to push Raja off a cliff but failed and finally attacked him with a machete.
+                </span>
+              </div>
+            </div>
+
+            <div class="crime-card">
+              <div class="crime-image-area">
+                <img src="https://i.ibb.co/NdrMvtZX/5.jpg" alt="">
+              </div>
+              <div class="crime-text-area">
+                <b><span style="font-size:28px; color:red;">5</span></b>
+                <span style="font-size:17px;">
+                  Investigators traced a brief activation of her phone near Ghazipur. She gets arrested.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Add more .slide blocks if you want more cards -->
+	
+	
+	
+    <!-- ========== SLIDE 3 (LAYOUT 6 – 5-PANEL CRIME CARD, NO CHART) ========== -->
+    <div class="slide">
+		<div class="graphic-container">
+
+		      <div class="headline-box" id="headlineBox">Bihar For NDA, Big Haar For MGB; Alliance Returns With 202 Seats</div>
+
+		      <!-- MIDDLE AREA (two layouts via classes) -->
+		      <div class="middle-row layout2" id="middleRow">
+
+		        <div class="body-box" id="bodyBox"><ul><li>This <b>strengthens BJP’s brand</b> for all upcoming assembly elections, especially West Bengal</li><li><b><mark>Alliance politics needs alliance management.</mark></b> BJP made smart concessions. MGB, in contrast, never jelled. Caste matters, but <b>reliance on one big caste can be costly</b></li></ul></div>
+
+		        <div class="image-box" id="imageBox">
+          
+		          <img id="imageBoxImg" style="display: block;" alt="" src="https://i.postimg.cc/1zGLnXV8/bihar2.jpg">
+		        </div>
+
+		        <div id="impactCol">
+		          <div class="impact-box" id="impactBox1"><b><span style="font-size: 18px;">NDA SEATS:</span></b> <br>
+		<span style="font-size: 18px;">BJP:</span> <span style="font-size: 35px;">89 </span><br>
+		<span style="font-size: 18px;">JDU:</span> <span style="font-size:35px;">85 </span><br>
+		<span style="font-size: 18px;">OTH: </span><span style="font-size:35px;">28 </span><br></div>
+		          <div class="impact-separator" id="impactSep1"></div>
+		          <div class="impact-box" id="impactBox2"><b><span style="font-size: 18px;">MGB SEATS:</span></b> <br>
+		<span style="font-size: 18px;">RJD:</span> <span style="font-size: 35px;">25 </span><br>
+		<span style="font-size: 18px;">CONG:</span> <span style="font-size:35px;">6 </span><br>
+		<span style="font-size: 18px;">OTH: </span><span style="font-size:35px;">4 </span><br></div>
+		          <div class="impact-separator" id="impactSep2"></div>
+		          <div class="impact-box" id="impactBox3"><b><span style="font-size: 18px;">OTHERS' SEATS:</span></b> <br><span style="font-size: 14px;">(includes 5 AIMIM seats)</span><br>
+		<span style="font-size: 35px;">6 </span></div>
+		        </div>
+
+		      </div>
+
+		      <!-- horizontal separator before chart -->
+		      <div class="chart-separator"></div>
+
+		      <div class="chart-box" id="chartBox"><iframe src="https://flo.uri.sh/visualisation/15986219/embed" title="Interactive or visual content" class="flourish-embed-iframe" frameborder="0" scrolling="no" style="width:100%;height:600px;" sandbox="allow-same-origin allow-forms allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe><div style="width:100%!;margin-top:4px!important;text-align:right!important;"><a class="flourish-credit" href="https://public.flourish.studio/visualisation/15986219/?utm_source=embed&amp;utm_campaign=visualisation/15986219" target="_top" style="text-decoration:none!important"><img alt="Made with Flourish" src="https://public.flourish.studio/resources/made_with_flourish.svg" style="width:105px!important;height:16px!important;border:none!important;margin:0!important;"> </a></div></div>
+
+		    </div>
+		
+      </div>
+		
+		  
+	
+	
+	
+	
+  </div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let currentIndex = 0;
+  let isAnimating = false;
+  const duration = 600; // ms, must match CSS transition
+
+  function goTo(direction) {
+    if (isAnimating || slides.length < 2) return;
+    isAnimating = true;
+
+    const delta = direction === 'next' ? 1 : -1;
+    const newIndex = (currentIndex + delta + slides.length) % slides.length;
+
+    const current = slides[currentIndex];
+    const target  = slides[newIndex];
+
+    // page-turn direction
+    if (direction === 'next') {
+      current.style.transformOrigin = 'left center';
+      target.style.transformOrigin  = 'right center';
+    } else {
+      current.style.transformOrigin = 'right center';
+      target.style.transformOrigin  = 'left center';
+    }
+
+    // reset target to folded state, then trigger transition
+    target.classList.remove('active');   // back to rotateY(90deg)
+    void target.offsetWidth;            // force reflow
+
+    current.classList.remove('active'); // rotates out
+    target.classList.add('active');     // rotates in
+
+    currentIndex = newIndex;
+    setTimeout(() => { isAnimating = false; }, duration + 50);
+  }
+
+  document.querySelector('.nav-prev').addEventListener('click', () => goTo('prev'));
+  document.querySelector('.nav-next').addEventListener('click', () => goTo('next'));
+</script>
+
+</body>
+</html>
